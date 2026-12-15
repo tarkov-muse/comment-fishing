@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>コメント釣り広場</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Hiragino Maru Gothic ProN",sans-serif}
+#sky{position:absolute;inset:0;background:linear-gradient(#6ec6ff 0%,#b3e5fc 55%,#e1f5fe 100%)}
+#sun{position:absolute;top:40px;right:70px;width:90px;height:90px;border-radius:50%;background:radial-gradient(#fff9c4,#ffd54f);box-shadow:0 0 60px 30px rgba(255,213,79,.55)}
+.cloud{position:absolute;background:#fff;border-radius:999px;opacity:.9;animation:drift linear infinite}
+.cloud:before,.cloud:after{content:"";position:absolute;background:#fff;border-radius:50%}
+.cloud:before{width:60%;height:160%;top:-80%;left:15%}
+.cloud:after{width:45%;height:120%;top:-55%;right:12%}
+@keyframes drift{from{transform:translateX(-220px)}to{transform:translateX(110vw)}}
+#pond{position:absolute;bottom:0;width:100%;height:34%;background:linear-gradient(#29b6f6,#0288d1);border-top:6px solid #81d4fa}
+#pond:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.14) 0 26px,transparent 26px 60px);animation:wave 3s linear infinite}
+@keyframes wave{from{background-position:0 0}to{background-position:120px 0}}
+#dock{position:absolute;bottom:31%;left:0;width:100%;height:26px;background:repeating-linear-gradient(90deg,#8d6e63 0 90px,#795548 90px 96px);box-shadow:0 6px 10px rgba(0,0,0,.25)}
+.avatar{position:absolute;width:96px;text-align:center;transition:left 2.4s ease-in-out;z-index:3}
+.avatar img{width:58px;height:58px;border-radius:50%;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35);background:#fff}
+.avatar .name{font-size:12px;font-weight:bold;color:#37474f;background:rgba(255,255,255,.9);border-radius:999px;padding:1px 8px;display:inline-block;max-width:92px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rod{position:absolute;right:-16px;top:6px;font-size:30px;transform-origin:bottom left;transform:rotate(18deg)}
+.cast{animation:cast .7s ease}
+@keyframes cast{0%{transform:rotate(18deg)}35%{transform:rotate(-38deg)}70%{transform:rotate(30deg)}100%{transform:rotate(18deg)}}
+.bubble{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);background:#fff;border-radius:14px;padding:5px 12px;font-size:14px;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.2);z-index:5}
+.bubble:after{content:"";position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#fff}
+.catch{position:absolute;bottom:140px;left:50%;transform:translateX(-50%);font-size:34px;font-weight:bold;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5);white-space:nowrap;animation:rise 2.4s ease forwards;z-index:6}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,16px) scale(.6)}18%{opacity:1;transform:translate(-50%,0) scale(1.15)}30%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px)}}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+.hop{animation:hop .5s}
+#hint{position:absolute;top:14px;left:14px;background:rgba(1,87,155,.72);color:#fff;padding:9px 16px;border-radius:999px;font-size:16px;font-weight:bold;z-index:10}
+#score{position:absolute;top:14px;right:14px;background:rgba(1,87,155,.72);color:#fff;padding:10px 16px;border-radius:16px;font-size:15px;white-space:pre-line;z-index:10;line-height:1.5}
+.sparkle{position:absolute;font-size:20px;animation:rise 1.6s ease forwards;z-index:6;pointer-events:none}
+</style></head><body>
+<div id="sky"></div><div id="sun"></div>
+<div id="hint">🎣 コメントすると出現＆釣りができるよ！</div>
+<div id="score">🎣 ランキング</div>
+<div id="pond"></div><div id="dock"></div>
+<script>
+// 雲
+for(let i=0;i<6;i++){const c=document.createElement('div');c.className='cloud';
+  const w=110+Math.random()*130;c.style.width=w+'px';c.style.height=(w*0.32)+'px';
+  c.style.top=(20+Math.random()*180)+'px';c.style.animationDuration=(55+Math.random()*50)+'s';
+  c.style.animationDelay=(-Math.random()*60)+'s';document.body.appendChild(c);}
+
+const users=new Map(),scores=new Map(),MAX=40;
+const FISH=[['🐟',1,.45],['🐠',2,.68],['🐡',3,.82],['🦑',5,.90],['🦀',8,.95],['🐙',10,.975],['🦈',20,.992],['🐳',50,1]];
+
+function spawn(id,name,iconUrl,text){
+  let el=users.get(id);
+  if(!el){
+    if(users.size>=MAX){const f=users.keys().next().value;users.get(f).remove();users.delete(f);}
+    el=document.createElement('div');el.className='avatar';
+    el.innerHTML='<div class="rod">🎣</div><img><br><span class="name"></span>';
+    el.querySelector('img').src=iconUrl;
+    el.querySelector('.name').textContent=name;
+    el.style.left=Math.random()*(innerWidth-120)+'px';
+    el.style.bottom='calc(34% - 6px)';
+    document.body.appendChild(el);users.set(id,el);
+    setInterval(()=>{if(el.isConnected)el.style.left=Math.random()*(innerWidth-120)+'px';},3500+Math.random()*3500);
+  }
+  el.classList.remove('hop');void el.offsetWidth;el.classList.add('hop');
+  const rod=el.querySelector('.rod');rod.classList.remove('cast');void rod.offsetWidth;rod.classList.add('cast');
+  const old=el.querySelector('.bubble');if(old)old.remove();
+  const b=document.createElement('div');b.className='bubble';b.textContent=text.slice(0,40);
+  el.appendChild(b);setTimeout(()=>b.remove(),4000);
+  setTimeout(()=>fish(id,name,el),650);
+}
+function fish(id,name,el){
+  if(Math.random()<0.4)return;
+  const r=Math.random();const f=FISH.find(x=>r<=x[2])||FISH[0];
+  scores.set(id,{name,pts:(scores.get(id)?.pts||0)+f[1]});
+  const pop=document.createElement('div');pop.className='catch';
+  pop.textContent=f[0]+' +'+f[1]+'pt';el.appendChild(pop);setTimeout(()=>pop.remove(),2400);
+  for(let i=0;i<6;i++){const s=document.createElement('div');s.className='sparkle';s.textContent='✨';
+    s.style.left=(30+Math.random()*40)+'px';s.style.bottom=(110+Math.random()*40)+'px';
+    el.appendChild(s);setTimeout(()=>s.remove(),1600);}
+  const top=[...scores.values()].sort((a,b)=>b.pts-a.pts).slice(0,5);
+  const medals=['🥇','🥈','🥉','4.','5.'];
+  document.getElementById('score').textContent='🎣 ランキング\n'+top.map((t,i)=>medals[i]+' '+t.name+' '+t.pts+'pt').join('\n');
+}
+if(new URLSearchParams(location.search).has('demo')){
+  const names=['まき','みー','たろう','はなこ','ゲーマー','ねこ','ぽち','さくら','ゆき','そら'];
+  setInterval(()=>{const n=names[Math.floor(Math.random()*names.length)];
+    spawn(n,n,'https://i.pravatar.cc/100?u='+n,['こんにちは！','きた！','釣れるかな','8888','たのしい','クジラ狙う'][Math.floor(Math.random()*6)]);},1400);
+}else{
+  const es=new EventSource('/events');
+  es.onmessage=e=>{const d=JSON.parse(e.data);spawn(d.id,d.name,d.icon,d.text);};
+}
+</script></body></html>
